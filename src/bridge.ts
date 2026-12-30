@@ -49,7 +49,7 @@ function toolError(message: string) {
   return { isError: true, content: [{ type: "text" as const, text: message }] };
 }
 
-export function createBridgeServer(remote: Remote, upload: UploadFunction, download: DownloadFunction): Server {
+export function createBridgeServer(remote: Remote, upload: UploadFunction, download: DownloadFunction, enableLocalTransfers = true): Server {
   const server = new Server(
     { name: "vizhub-local-bridge", version: "0.1.0" },
     { capabilities: { tools: {}, resources: {}, prompts: {} } },
@@ -62,10 +62,13 @@ export function createBridgeServer(remote: Remote, upload: UploadFunction, downl
     if (listed.tools.some((tool) => tool.name === LOCAL_UPLOAD_TOOL || tool.name === LOCAL_DOWNLOAD_TOOL)) {
       throw new Error("Hosted VizHub tool name conflicts with the local upload tool.");
     }
-    return { ...listed, tools: [LOCAL_UPLOAD_DEFINITION, LOCAL_DOWNLOAD_DEFINITION, ...listed.tools] };
+    return { ...listed, tools: enableLocalTransfers ? [LOCAL_UPLOAD_DEFINITION, LOCAL_DOWNLOAD_DEFINITION, ...listed.tools] : listed.tools };
   });
 
   server.setRequestHandler("tools/call", async (request) => {
+    if (!enableLocalTransfers && (request.params.name === LOCAL_DOWNLOAD_TOOL || request.params.name === LOCAL_UPLOAD_TOOL)) {
+      return toolError("Direct local file transfer is not supported in OAuth mode yet. Explicit API-key mode still supports it.");
+    }
     if (request.params.name === LOCAL_DOWNLOAD_TOOL) {
       const args = request.params.arguments ?? {};
       if (typeof args.dataset_id !== "string" || !args.dataset_id.trim() ||
