@@ -77,3 +77,20 @@ test("proxies live tool schemas, structured results and images; adds local path-
     await server.close();
   }
 });
+
+test("OAuth mode withholds and refuses local byte tools", async () => {
+  let calls = 0;
+  const remote = { listTools: async () => ({ tools: [] }) };
+  const transfer = async () => { calls++; throw new Error("must not call"); };
+  const server = createBridgeServer(remote, transfer, transfer, false);
+  const client = new Client({ name: "test", version: "1.0.0" });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  try {
+    assert.deepEqual((await client.listTools()).tools, []);
+    for (const name of [LOCAL_DOWNLOAD_TOOL, LOCAL_UPLOAD_TOOL]) {
+      assert.equal((await client.callTool({ name, arguments: {} })).isError, true);
+    }
+    assert.equal(calls, 0);
+  } finally { await client.close(); await server.close(); }
+});

@@ -7,11 +7,17 @@ The bridge connects over authenticated HTTPS to `https://vizhub.com/api/mcp`. It
 ## Requirements
 
 - Node.js 22 or later
-- A VizHub API token with appropriate read/write scopes
+- A VizHub API token with appropriate read/write scopes, or a browser login on a server that supports the first-party bridge OAuth client
 - A project ID and permission to edit that project
 - Network access to `https://vizhub.com`
 
-## Install in Claude Code
+## Browser login (first-party OAuth)
+
+This mode requires the corresponding server support to be enabled; a source build does not establish a published npm release. On Linux/macOS, from a built checkout, run `node dist/index.js login` (or `vizhub-mcp-server login` after installation). Your default browser opens VizHub; sign in and approve the requested project scopes for your workspace. The local process receives a loopback callback and saves the grant in an owner-only per-user store under `~/.vizhub-mcp`. No key goes in Pi configuration. Set `VIZHUB_PROJECT_ID` in Pi and configure the ordinary stdio command (the same `dist/index.js` command, without `login`). For the SDK-backed Pi extension use `command: "node"`, `args: ["/absolute/path/to/vizhub-mcp/dist/index.js"]`, and `env: { "VIZHUB_PROJECT_ID": "your-project-id" }` in the stdio server entry. Once a matching package is published, the installed command can be used instead. 
+
+Run `vizhub-mcp-server status` to inspect the saved login without revealing secrets and `vizhub-mcp-server logout` to revoke and clear it. If remote revocation cannot be verified, the command reports that explicitly. Close competing processes before recovering a stale credential lock. Windows browser login is unavailable until an owner-only credential store is implemented there; use the existing API-key setup. If `VIZHUB_API_TOKEN` is explicitly set it takes precedence, and browser login commands require unsetting it. There is no automatic identity fallback. The two direct local dataset transfer tools remain API-key-only until the separate OAuth transfer boundary is implemented; OAuth mode forwards the hosted catalog only. No browser opens from the stdio server itself.
+
+## Install in Claude Code (API-key mode)
 
 Once this package is published on npm:
 
